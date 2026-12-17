@@ -1,0 +1,6 @@
+name = "proof-carrying-work"
+defaultTargets = ["MissingPrice"]
+
+[[lean_lib]]
+name = "MissingPrice"
+roots = ["MissingPrice"]
