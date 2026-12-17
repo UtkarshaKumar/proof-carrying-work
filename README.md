@@ -9,7 +9,8 @@ This repository is a companion to an article on what mathematical verification c
 ## What is here
 
 - `MissingPrice.lean`: the model, the theorem, and two concrete examples.
-- `scripts/check.sh`: runs `lake build` and rejects `sorry` or `admit` in Lean files.
+- `AxiomCheck.lean`: prints the axioms the theorem depends on.
+- `scripts/check.sh`: runs `lake build` and fails if the theorem depends on anything beyond Lean's standard axioms.
 - `.github/workflows/check.yml`: runs the check on every push and pull request.
 
 No Mathlib dependency is needed. The project uses Lean 4 core and builds in seconds.
@@ -33,7 +34,9 @@ theorem missing_price_blocks_order
 
 It says that for every list of line prices, if at least one line is `none`, the total is `none`. The proof is checked by Lean's kernel. It is not a test over a sample of orders.
 
-The two examples at the bottom of the file make the distinction explicit:
+The induction works in plain terms: an empty order cannot contain a missing price. If the first line is missing, `orderTotal` returns `none` immediately. If the first line has a price, the result depends only on the rest of the list. Repeating that argument covers a list of any length.
+
+The two examples at the bottom of the file use `by decide` on concrete lists. The theorem above them covers all lists:
 
 ```lean
 example : orderTotal [some 10, none, some 5] = none := by decide
@@ -69,12 +72,13 @@ Those are separate questions. In the AWS work on Cedar, for example, properties 
 
 A missing price is a useful first case because the real-world failure is quiet. Treating an absent price as zero can turn a data gap into a free line, a wrong invoice or a bad approval total. The rule is easy to explain to a product or finance team, and the proof is small enough to read in one sitting.
 
-It also separates two things that often get mixed up:
+It also separates three things that often get mixed up:
 
 1. What the specification says.
-2. Whether the system matches the specification.
+2. Whether the Lean model matches the specification.
+3. Whether production code matches the Lean model.
 
-A proof is strong evidence for the second once the first is clear. It does not settle the first for you.
+The proof settles the second. It does not settle the first or the third. The model-to-production link needs separate evidence, such as differential testing or direct code verification.
 
 ## How this connects to contracts
 
@@ -87,7 +91,7 @@ The buyer still needs to own or approve:
 - the evidence that the model matches the delivered system;
 - who maintains the proof when the rules change.
 
-That is the practical shift. When agents produce more work than a person can review line by line, the review moves from checking every output to checking the specification, the assumptions and the proof that connects them to the artifact.
+That is the practical shift. When agents produce more work than a person can review line by line, the review moves from checking every output to checking the specification, the assumptions, the proof that connects the model to the specification, and the evidence that connects the model to the delivered artifact.
 
 ## Context
 
